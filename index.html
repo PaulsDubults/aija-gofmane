@@ -278,7 +278,6 @@ p{margin:0;text-wrap:pretty}
 .form-note{font-size:.8rem;color:var(--ink-soft);max-width:36ch}
 .status{font-size:.92rem;padding:14px 16px;background:rgba(84,118,157,.2);border-left:3px solid var(--gold);color:var(--ink)}
 .status.err{border-left-color:#E07A63;background:rgba(224,122,99,.12)}
-.dev-note{font-size:.76rem;color:var(--accent-txt);border-top:1px dashed var(--line-light);padding-top:14px}
 
 /* ---------- footer ---------- */
 .site-footer{background:#000A16;color:var(--on-dark-soft);font-size:.93rem}
@@ -555,8 +554,7 @@ p{margin:0;text-wrap:pretty}
           <p class="form-note">Jūsu datus izmantosim tikai, lai atbildētu uz ziņu.</p>
         </div>
         <div class="status" id="form-status" role="status" hidden></div>
-        <!-- This note hides itself once WEB3FORMS_KEY is set in the script at the bottom of the page. -->
-        <p class="dev-note" id="dev-note">Izstrādes piezīme: forma vēl nav pieslēgta e-pasta servisam, tāpēc ziņas netiek nosūtītas.</p>
+        <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       </form>
     </div>
   </section>
@@ -618,10 +616,9 @@ p{margin:0;text-wrap:pretty}
   });
   function select(b){ var dd=b.previousElementSibling; var r=document.createRange(); r.selectNodeContents(dd); var s=getSelection(); s.removeAllRanges(); s.addRange(r); }
 
-  /* Form: sends through Web3Forms (free). Paste the access key created with figaro9@inbox.lv between the quotes. */
-  var WEB3FORMS_KEY='';
-  var FORM_ENDPOINT='https://api.web3forms.com/submit';
-  if(WEB3FORMS_KEY){ var dn=document.getElementById('dev-note'); if(dn) dn.hidden=true; }
+  /* Form: sends to figaro9@inbox.lv through FormSubmit (free, no account).
+     The first message triggers an "Activate Form" email to figaro9@inbox.lv; nothing is delivered until that link is clicked. */
+  var FORM_ENDPOINT='https://formsubmit.co/ajax/figaro9@inbox.lv';
   var form=document.getElementById('contact-form'), status=document.getElementById('form-status');
   form.addEventListener('submit',function(e){
     e.preventDefault();
@@ -632,14 +629,16 @@ p{margin:0;text-wrap:pretty}
       status.textContent='Lūdzu, ievadiet vārdu, derīgu e-pasta adresi un ziņojumu.';
       return;
     }
-    if(!WEB3FORMS_KEY){
-      status.textContent='Ziņa netika nosūtīta: forma vēl nav pieslēgta. Lūdzu, rakstiet uz figaro9@inbox.lv vai zvaniet +371 275 74406.';
-      return;
-    }
-    var fd=new FormData(form); fd.append('access_key',WEB3FORMS_KEY); fd.append('subject','Jauns pieteikums no mājaslapas – '+name); fd.append('from_name','Aija Gofmane mājaslapa'); fd.append('replyto',email);
-    fetch(FORM_ENDPOINT,{method:'POST',headers:{'Accept':'application/json'},body:fd})
-      .then(function(r){ if(!r.ok) throw 0; form.reset(); status.textContent='Paldies! Ziņa nosūtīta. Atbildēsim pēc iespējas ātrāk.'; })
-      .catch(function(){ status.classList.add('err'); status.textContent='Neizdevās nosūtīt ziņu. Lūdzu, rakstiet uz figaro9@inbox.lv vai zvaniet +371 275 74406.'; });
+    if(form._honey.value) return;
+    var btn=form.querySelector('button[type=submit]'); btn.disabled=true;
+    status.textContent='Sūta…';
+    var data={name:name,email:email,phone:form.phone.value.trim(),message:msg,
+      _subject:'Jauns pieteikums no mājaslapas – '+name,_replyto:email,_template:'table',_captcha:'false'};
+    fetch(FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)})
+      .then(function(r){ return r.json().then(function(j){ if(!r.ok||String(j.success)!=='true') throw 0; }); })
+      .then(function(){ form.reset(); status.textContent='Paldies! Ziņa nosūtīta. Atbildēsim pēc iespējas ātrāk.'; })
+      .catch(function(){ status.classList.add('err'); status.textContent='Neizdevās nosūtīt ziņu. Lūdzu, rakstiet uz figaro9@inbox.lv vai zvaniet +371 275 74406.'; })
+      .then(function(){ btn.disabled=false; });
   });
 })();
 </script>
